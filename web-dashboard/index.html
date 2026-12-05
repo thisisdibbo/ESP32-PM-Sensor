@@ -215,6 +215,7 @@ if (typeof window !== "undefined") {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
 
   let devices = {};
+  let listError = "";
   let latest = {};
   let latestOff = {};
   let viewOff = [];
@@ -235,6 +236,7 @@ if (typeof window !== "undefined") {
     $("loginCard").classList.toggle("hidden", !!user);
     $("logoutBtn").classList.toggle("hidden", !user);
     if (!user) {
+      listError = "";
       listRef.off();
       Object.values(latestOff).forEach(off => off());
       latestOff = {};
@@ -245,8 +247,14 @@ if (typeof window !== "undefined") {
       return;
     }
     $("loginMsg").textContent = "";
-    listRef.on("value", s => { devices = s.val() || {}; syncLatest(); route(); },
-      e => { $("homeMsg").textContent = "Read failed: " + e.message; });
+    route();
+    $("homeMsg").textContent = "Loading devices...";
+    listRef.on("value", s => { listError = ""; devices = s.val() || {}; syncLatest(); route(); },
+      e => {
+        listError = "Can't read your devices: " + e.message + ". This account's UID is " + user.uid +
+          ". It must be the admin UID in the database rules (Firebase console > Realtime Database > Rules).";
+        $("homeMsg").textContent = listError;
+      });
   });
 
   function syncLatest() {
@@ -282,7 +290,7 @@ if (typeof window !== "undefined") {
     const grid = $("devGrid");
     grid.textContent = "";
     const ids = Object.keys(devices).sort((a, b) => (devices[a].name || a).localeCompare(devices[b].name || b));
-    $("homeMsg").textContent = ids.length ? "" : "No devices yet. Add one below.";
+    $("homeMsg").textContent = listError || (ids.length ? "" : "No devices yet. Add one below.");
     for (const id of ids) {
       const d = latest[id];
       const card = el("div", "card dev");
