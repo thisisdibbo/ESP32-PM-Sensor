@@ -3,70 +3,99 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#1d2330">
+<meta name="theme-color" content="#000000">
 <title>PM Sensor Dashboard</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 <style>
-  :root { --bg:#f3f5f9; --card:#fff; --text:#1d2330; --muted:#6b7385; --line:#e3e7ef; --accent:#2563eb; --danger:#dc2626; }
+  :root { --accent:#aa88ff; --text:#dddddd; --muted:#8a8a8a; --line:#2a2a2a; --panel:rgba(6,6,6,.78); --danger:#ff6b6b; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--text); }
-  header { position:sticky; top:0; z-index:5; display:flex; align-items:center; justify-content:space-between; gap:10px; padding:12px 16px; background:var(--text); color:#fff; }
-  header h1 { font-size:17px; margin:0; }
-  header button { padding:6px 12px; font-size:14px; }
-  main { max-width:1100px; margin:0 auto; padding:16px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px; }
-  .card h2 { font-size:13px; margin:0 0 12px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.05em; }
+  html { background:#000; color-scheme:dark; }
+  body { margin:0; color:var(--text); font:13px/1.4 "SF Mono","Menlo","Consolas","Liberation Mono",monospace; letter-spacing:.02em; }
+  #bg { position:fixed; inset:0; z-index:-1; display:block; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:24px; }
+  .brand { display:flex; align-items:center; gap:14px; mix-blend-mode:plus-lighter; text-transform:uppercase; }
+  .brand b { display:block; font-size:20px; font-weight:normal; color:#fff; }
+  .brand small { display:block; font-size:11px; color:var(--muted); margin-top:2px; }
+  .hright { display:flex; align-items:center; gap:10px; }
+  .counter { width:44px; height:44px; border-radius:50%; border:1px solid var(--line); background:#0a0a0a; display:grid; place-items:center; font-size:14px; color:#fff; }
+  .hero { height:clamp(190px,40vh,440px); }
+  main { max-width:1100px; margin:0 auto; padding:0 24px 48px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:2px; padding:18px; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+  .card h2 { font-size:13px; font-weight:normal; color:var(--accent); margin:0 0 14px; text-transform:uppercase; }
   .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:14px; }
-  .dev { cursor:pointer; display:grid; gap:10px; }
+  .dev { cursor:pointer; display:grid; gap:12px; background:#0a0a0a; -webkit-backdrop-filter:none; backdrop-filter:none; transition:border-color .3s; }
   .dev:hover { border-color:var(--accent); }
   .dev-top { display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
-  .dev-name { font-weight:700; font-size:17px; }
+  .dev-name { font-size:17px; color:#fff; }
   .dev-id { font-size:12px; color:var(--muted); }
-  .pmbox { border-radius:10px; padding:12px 14px; color:#fff; background:#9aa3b5; }
-  .pmbox .v { font-size:44px; font-weight:700; line-height:1; }
-  .pmbox .u { font-size:13px; opacity:.9; }
-  .pmbox .c { margin-top:6px; font-size:14px; font-weight:600; }
-  .mini { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; font-size:13px; color:var(--muted); }
-  .mini b { display:block; color:var(--text); font-size:16px; }
-  .seen { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted); }
-  .dot { width:9px; height:9px; border-radius:50%; background:#9aa3b5; flex:none; }
-  .dot.on { background:#16a34a; }
-  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(140px,1fr)); gap:10px; }
-  .stat { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
-  .stat .k { font-size:12px; color:var(--muted); }
-  .stat .v { font-size:20px; font-weight:600; margin-top:3px; word-break:break-word; }
+  .pmbox { --cat:#666; border:1px solid var(--line); border-left:3px solid var(--cat); padding:12px 14px; background:#050505; }
+  .pmbox .u { font-size:11px; color:var(--muted); }
+  .pmbox .v { font-size:44px; line-height:1.05; color:var(--cat); margin-top:4px; }
+  .pmbox .c { margin-top:6px; font-size:12px; color:var(--cat); text-transform:uppercase; }
+  .mini { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; font-size:11px; color:var(--muted); text-transform:uppercase; }
+  .mini b { display:block; color:#fff; font-size:16px; font-weight:normal; }
+  .seen { display:flex; align-items:center; gap:6px; font-size:11px; color:var(--muted); text-transform:uppercase; }
+  .dot { width:8px; height:8px; border-radius:50%; background:#555; flex:none; }
+  .dot.on { background:#4ade80; box-shadow:0 0 8px #4ade80; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .stat { border:1px solid var(--line); background:#0a0a0a; padding:10px 12px; }
+  .stat .k { font-size:11px; color:var(--muted); }
+  .stat .v { font-size:18px; color:#fff; margin-top:4px; word-break:break-word; }
   .row { display:flex; flex-wrap:wrap; align-items:end; gap:10px; }
-  label { font-size:13px; color:var(--muted); display:grid; gap:4px; }
-  label.inline { display:flex; align-items:center; gap:6px; }
-  input[type=text], input[type=email], input[type=password], input[type=date] { font:inherit; padding:9px 10px; border:1px solid var(--line); border-radius:8px; min-width:0; }
-  button { font:inherit; padding:9px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
-  button.ghost { background:transparent; color:inherit; border:1px solid currentColor; }
+  label { font-size:11px; color:var(--muted); display:grid; gap:6px; text-transform:uppercase; }
+  label.inline { display:flex; align-items:center; gap:8px; }
+  input[type=text], input[type=email], input[type=password], input[type=date] { font:inherit; font-size:14px; color:#fff; background:#0a0a0a; padding:9px 10px; border:1px solid var(--line); border-radius:2px; min-width:0; }
+  input:focus { outline:1px solid var(--accent); border-color:var(--accent); }
+  input[type=checkbox] { accent-color:var(--accent); }
+  button { font:inherit; font-size:12px; text-transform:uppercase; padding:10px 16px; border:0; border-radius:2px; background:#e6e6e6; color:#000; cursor:pointer; transition:opacity .3s; }
+  button:hover { opacity:.8; }
+  button.ghost { background:transparent; color:var(--text); border:1px solid var(--line); }
   button.danger { background:var(--danger); }
-  button:disabled { opacity:.6; cursor:wait; }
-  .table-wrap { max-height:520px; overflow:auto; border:1px solid var(--line); border-radius:10px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { padding:7px 9px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
+  button:disabled { opacity:.5; cursor:wait; }
+  .table-wrap { max-height:520px; overflow:auto; border:1px solid var(--line); background:rgba(0,0,0,.5); }
+  table { width:100%; border-collapse:collapse; font-size:12px; }
+  th, td { padding:7px 10px; text-align:right; border-bottom:1px solid var(--line); white-space:nowrap; }
   th:nth-child(-n+2), td:nth-child(-n+2) { text-align:left; }
-  th { position:sticky; top:0; background:#f8fafc; color:var(--muted); font-weight:600; }
-  .msg { font-size:13px; color:var(--muted); margin-top:8px; }
-  .login { max-width:360px; margin:48px auto; display:grid; gap:12px; }
+  th { position:sticky; top:0; background:#0d0d0d; color:var(--muted); font-weight:normal; text-transform:uppercase; }
+  td { color:#cfcfcf; }
+  .msg { font-size:12px; color:var(--muted); margin-top:10px; }
+  .login { width:min(380px, calc(100% - 48px)); margin:0 auto 48px; display:grid; gap:14px; }
   .hidden { display:none !important; }
-  .back { background:transparent; color:var(--accent); padding:0; font-size:15px; }
+  .back { background:transparent; color:var(--accent); padding:0; }
   a { color:var(--accent); }
-  @media (max-width:520px) { main { padding:10px; } .pmbox .v { font-size:38px; } }
+  @media (max-width:520px) {
+    header { padding:16px; }
+    main { padding:0 12px 32px; }
+    .pmbox .v { font-size:38px; }
+    input[type=text], input[type=email], input[type=password], input[type=date] { font-size:16px; }
+  }
 </style>
 </head>
 <body>
 
+<canvas id="bg"></canvas>
+
 <header>
-  <h1>PM Sensor Dashboard</h1>
-  <button class="ghost hidden" id="logoutBtn">Sign out</button>
+  <div class="brand">
+    <svg width="40" height="40" viewBox="0 0 40 40" fill="#fff" aria-hidden="true">
+      <circle cx="20" cy="20" r="18.5" fill="none" stroke="#fff" stroke-width="1.6"/>
+      <circle cx="14" cy="15" r="2.2"/><circle cx="24" cy="12" r="1.6"/><circle cx="27" cy="22" r="2.6"/>
+      <circle cx="17" cy="25" r="1.8"/><circle cx="21" cy="19" r="1.2"/><circle cx="11" cy="21" r="1.1"/><circle cx="25" cy="29" r="1.3"/>
+    </svg>
+    <div><b>PM Sensor</b><small>Bus air monitor</small></div>
+  </div>
+  <div class="hright">
+    <button class="ghost hidden" id="logoutBtn">Sign out</button>
+    <div class="counter hidden" id="count" title="Devices">00</div>
+  </div>
 </header>
 
+<div class="hero" id="hero"></div>
+
 <div class="card login" id="loginCard">
-  <h2>Sign in</h2>
+  <h2>[sign in]</h2>
   <label>Email <input id="email" type="email" autocomplete="username"></label>
   <label>Password <input id="password" type="password" autocomplete="current-password"></label>
   <button id="loginBtn">Sign in</button>
@@ -75,12 +104,12 @@
 
 <main id="homeView" class="hidden">
   <section class="card">
-    <h2>All devices</h2>
+    <h2>[all devices]</h2>
     <div class="grid" id="devGrid"></div>
     <div class="msg" id="homeMsg"></div>
   </section>
   <section class="card">
-    <h2>Add device</h2>
+    <h2>[add device]</h2>
     <div class="row">
       <label>Device ID (same as DEVICE_ID in the firmware) <input type="text" id="newId" placeholder="device02"></label>
       <label>Name <input type="text" id="newName" placeholder="Bus 2"></label>
@@ -106,7 +135,7 @@
   </section>
 
   <section class="card">
-    <h2>Download CSV</h2>
+    <h2>[download csv]</h2>
     <div class="row">
       <label>From <input type="date" id="from"></label>
       <label>To <input type="date" id="to"></label>
@@ -117,7 +146,7 @@
   </section>
 
   <section class="card">
-    <h2>Log (newest first)</h2>
+    <h2>[log, newest first]</h2>
     <div class="table-wrap">
       <table><thead><tr id="headRow"></tr></thead><tbody id="rows"></tbody></table>
     </div>
@@ -125,7 +154,7 @@
   </section>
 
   <section class="card">
-    <h2>Manage device</h2>
+    <h2>[manage device]</h2>
     <div class="row">
       <label>Name <input type="text" id="renameInput"></label>
       <button id="renameBtn">Rename</button>
@@ -182,12 +211,12 @@ function validId(id) {
 
 function category(pm25) {
   const bands = [
-    [9.0, "Good", "#16a34a"],
-    [35.4, "Moderate", "#ca8a04"],
-    [55.4, "Unhealthy for sensitive groups", "#ea580c"],
-    [125.4, "Unhealthy", "#dc2626"],
-    [225.4, "Very unhealthy", "#7c3aed"],
-    [Infinity, "Hazardous", "#7f1d1d"]
+    [9.0, "Good", "#4ade80"],
+    [35.4, "Moderate", "#facc15"],
+    [55.4, "Unhealthy for sensitive groups", "#fb923c"],
+    [125.4, "Unhealthy", "#f87171"],
+    [225.4, "Very unhealthy", "#c084fc"],
+    [Infinity, "Hazardous", "#f43f5e"]
   ];
   return bands.find(b => pm25 <= b[0]);
 }
@@ -235,6 +264,7 @@ if (typeof window !== "undefined") {
   auth.onAuthStateChanged(user => {
     $("loginCard").classList.toggle("hidden", !!user);
     $("logoutBtn").classList.toggle("hidden", !user);
+    $("count").classList.toggle("hidden", !user);
     if (!user) {
       listError = "";
       listRef.off();
@@ -291,6 +321,7 @@ if (typeof window !== "undefined") {
     grid.textContent = "";
     const ids = Object.keys(devices).sort((a, b) => (devices[a].name || a).localeCompare(devices[b].name || b));
     $("homeMsg").textContent = listError || (ids.length ? "" : "No devices yet. Add one below.");
+    $("count").textContent = String(ids.length).padStart(2, "0");
     for (const id of ids) {
       const d = latest[id];
       const card = el("div", "card dev");
@@ -307,7 +338,7 @@ if (typeof window !== "undefined") {
       if (d) {
         const [, catName, color] = category(d.pm25);
         const box = el("div", "pmbox");
-        box.style.background = color;
+        box.style.setProperty("--cat", color);
         box.append(el("div", "u", "PM2.5 (µg/m³)"), el("div", "v", String(d.pm25)), el("div", "c", catName));
         const mini = el("div", "mini");
         for (const [k, v] of [["PM1", d.pm1], ["PM10", d.pm10], ["km/h", d.speed ?? "–"]]) {
@@ -343,11 +374,11 @@ if (typeof window !== "undefined") {
     $("dDot").classList.toggle("on", on);
     const stats = $("dStats");
     stats.textContent = "";
-    if (!d) { $("dPm25").textContent = "–"; $("dCat").textContent = "No data yet"; $("dPmBox").style.background = ""; return; }
+    if (!d) { $("dPm25").textContent = "–"; $("dCat").textContent = "No data yet"; $("dPmBox").style.removeProperty("--cat"); return; }
     const [, catName, color] = category(d.pm25);
     $("dPm25").textContent = d.pm25;
     $("dCat").textContent = catName + " (US EPA PM2.5 category)";
-    $("dPmBox").style.background = color;
+    $("dPmBox").style.setProperty("--cat", color);
     const loc = d.lat != null ? null : "No GPS fix";
     const items = [
       ["PM1 (µg/m³)", d.pm1], ["PM10 (µg/m³)", d.pm10], ["Device time", d.date + " " + d.time],
@@ -460,6 +491,305 @@ if (typeof window !== "undefined") {
 }
 
 if (typeof module !== "undefined") module.exports = { csvRow, toCsv, dayKey, category, ago, validId, COLUMNS };
+</script>
+
+<!-- Background: particles form "PM2.5"; moving the cursor stirs them through a small GPU fluid simulation. -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+<script>
+try {
+  if (window.THREE) particleBackground();
+} catch (e) {
+  console.warn("Background animation off:", e);
+}
+
+function particleBackground() {
+  const isMobile = matchMedia("(pointer: coarse)").matches;
+  const SIZE = isMobile ? 128 : 256;
+  const TEXT_W = 2.6;
+  const MOUSE_STRENGTH = 1.2;
+  const DPR = Math.min(devicePixelRatio, 2);
+
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("bg"), powerPreference: "high-performance" });
+  renderer.setPixelRatio(DPR);
+  renderer.setClearColor(0x000000, 1);
+  const POS_TYPE = renderer.extensions.has("EXT_color_buffer_float") ? THREE.FloatType : THREE.HalfFloatType;
+
+  const quadCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quadScene = new THREE.Scene();
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2));
+  quad.frustumCulled = false;
+  quadScene.add(quad);
+  const QUAD_VERT = "varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }";
+  const shader = (frag, uniforms) => new THREE.ShaderMaterial({ vertexShader: QUAD_VERT, fragmentShader: "varying vec2 vUv;\n" + frag, uniforms, depthTest: false, depthWrite: false });
+  const set = (m, o) => { for (const k in o) m.uniforms[k].value = o[k]; return m; };
+  const pass = (m, target) => { quad.material = m; renderer.setRenderTarget(target); renderer.render(quadScene, quadCam); };
+  const rt = (s, type, filter) => new THREE.WebGLRenderTarget(s, s, { type, format: THREE.RGBAFormat, minFilter: filter, magFilter: filter, depthBuffer: false });
+  const pingPong = (s, type, filter) => { const o = { read: rt(s, type, filter), write: rt(s, type, filter), swap() { [o.read, o.write] = [o.write, o.read]; } }; return o; };
+
+  // ---- fluid simulation (cursor -> velocity + density) ----
+  const SIM = 256, DYE = 512, HF = THREE.HalfFloatType, LIN = THREE.LinearFilter, NEAR = THREE.NearestFilter;
+  const texel = new THREE.Vector2(1 / SIM, 1 / SIM);
+  const velocity = pingPong(SIM, HF, LIN), pressure = pingPong(SIM, HF, NEAR), dye = pingPong(DYE, HF, LIN);
+  const divergenceRT = rt(SIM, HF, NEAR), curlRT = rt(SIM, HF, NEAR);
+  const NB = `uniform vec2 texel;
+#define SL(t) texture2D(t, vUv - vec2(texel.x, 0.0))
+#define SR(t) texture2D(t, vUv + vec2(texel.x, 0.0))
+#define ST(t) texture2D(t, vUv + vec2(0.0, texel.y))
+#define SB(t) texture2D(t, vUv - vec2(0.0, texel.y))
+`;
+  const splatM = shader(`uniform sampler2D uTarget; uniform float aspect, radius; uniform vec3 color; uniform vec2 pA, pB;
+void main(){
+  vec2 p = vUv - pA, b = pB - pA;
+  p.x *= aspect; b.x *= aspect;
+  vec2 d = p - b * clamp(dot(p, b) / max(dot(b, b), 1e-8), 0.0, 1.0);
+  float r = max(radius, 1e-5);
+  gl_FragColor = vec4(texture2D(uTarget, vUv).xyz + exp(-dot(d, d) / (r * r)) * color, 1.0);
+}`, { uTarget: { value: null }, aspect: { value: 1 }, radius: { value: 0 }, color: { value: new THREE.Vector3() }, pA: { value: new THREE.Vector2() }, pB: { value: new THREE.Vector2() } });
+  const curlM = shader(NB + `uniform sampler2D uVelocity;
+void main(){ gl_FragColor = vec4(0.5 * (SR(uVelocity).y - SL(uVelocity).y - ST(uVelocity).x + SB(uVelocity).x), 0.0, 0.0, 1.0); }`,
+    { texel: { value: texel }, uVelocity: { value: null } });
+  const vortM = shader(NB + `uniform sampler2D uVelocity, uCurl; uniform float curl, dt;
+void main(){
+  float l = SL(uCurl).x, r = SR(uCurl).x, t = ST(uCurl).x, b = SB(uCurl).x, c = texture2D(uCurl, vUv).x;
+  vec2 f = 0.5 * vec2(abs(t) - abs(b), abs(r) - abs(l));
+  f = f / (length(f) + 1e-4) * curl * c;
+  f.y *= -1.0;
+  gl_FragColor = vec4(texture2D(uVelocity, vUv).xy + f * dt, 0.0, 1.0);
+}`, { texel: { value: texel }, uVelocity: { value: null }, uCurl: { value: null }, curl: { value: 30 }, dt: { value: 1 / 60 } });
+  const divM = shader(NB + `uniform sampler2D uVelocity;
+void main(){
+  vec2 c = texture2D(uVelocity, vUv).xy;
+  float l = SL(uVelocity).x, r = SR(uVelocity).x, t = ST(uVelocity).y, b = SB(uVelocity).y;
+  if (vUv.x - texel.x < 0.0) l = -c.x;
+  if (vUv.x + texel.x > 1.0) r = -c.x;
+  if (vUv.y + texel.y > 1.0) t = -c.y;
+  if (vUv.y - texel.y < 0.0) b = -c.y;
+  gl_FragColor = vec4(0.5 * (r - l + t - b), 0.0, 0.0, 1.0);
+}`, { texel: { value: texel }, uVelocity: { value: null } });
+  const scaleM = shader(`uniform sampler2D uTex; uniform float value;
+void main(){ gl_FragColor = value * texture2D(uTex, vUv); }`, { uTex: { value: null }, value: { value: 0.95 } });
+  const presM = shader(NB + `uniform sampler2D uPressure, uDivergence;
+void main(){
+  float p = (SL(uPressure).x + SR(uPressure).x + ST(uPressure).x + SB(uPressure).x - texture2D(uDivergence, vUv).x) * 0.25;
+  gl_FragColor = vec4(p, 0.0, 0.0, 1.0);
+}`, { texel: { value: texel }, uPressure: { value: null }, uDivergence: { value: null } });
+  const gradM = shader(NB + `uniform sampler2D uPressure, uVelocity;
+void main(){
+  vec2 v = texture2D(uVelocity, vUv).xy - vec2(SR(uPressure).x - SL(uPressure).x, ST(uPressure).x - SB(uPressure).x);
+  gl_FragColor = vec4(v, 0.0, 1.0);
+}`, { texel: { value: texel }, uPressure: { value: null }, uVelocity: { value: null } });
+  const advM = shader(`uniform sampler2D uVelocity, uSource; uniform vec2 texel; uniform float dt, dissipation;
+void main(){
+  vec2 coord = vUv - dt * texture2D(uVelocity, vUv).xy * texel;
+  gl_FragColor = vec4(dissipation * texture2D(uSource, coord).xyz, 1.0);
+}`, { texel: { value: texel }, uVelocity: { value: null }, uSource: { value: null }, dt: { value: 1 / 60 }, dissipation: { value: 1 } });
+
+  function fluidStep() {
+    pass(set(curlM, { uVelocity: velocity.read.texture }), curlRT);
+    pass(set(vortM, { uVelocity: velocity.read.texture, uCurl: curlRT.texture }), velocity.write); velocity.swap();
+    pass(set(divM, { uVelocity: velocity.read.texture }), divergenceRT);
+    pass(set(scaleM, { uTex: pressure.read.texture }), pressure.write); pressure.swap();
+    presM.uniforms.uDivergence.value = divergenceRT.texture;
+    for (let i = 0; i < 5; i++) { pass(set(presM, { uPressure: pressure.read.texture }), pressure.write); pressure.swap(); }
+    pass(set(gradM, { uPressure: pressure.read.texture, uVelocity: velocity.read.texture }), velocity.write); velocity.swap();
+    pass(set(advM, { uVelocity: velocity.read.texture, uSource: velocity.read.texture, dissipation: 0.98 }), velocity.write); velocity.swap();
+    pass(set(advM, { uVelocity: velocity.read.texture, uSource: dye.read.texture, dissipation: 0.97 }), dye.write); dye.swap();
+  }
+
+  const mouse = new THREE.Vector2(innerWidth / 2, innerHeight / 2), prev = mouse.clone();
+  let lastSplat = 0;
+  const cmap = (v, a, b, c, d) => c + (d - c) * Math.min(Math.max((v - a) / (b - a), 0), 1);
+  addEventListener("mousemove", e => mouse.set(e.clientX, e.clientY));
+  addEventListener("touchstart", e => { mouse.set(e.touches[0].clientX, e.touches[0].clientY); prev.copy(mouse); }, { passive: true });
+  addEventListener("touchmove", e => mouse.set(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+
+  function input(now) {
+    const dx = mouse.x - prev.x, dy = mouse.y - prev.y, len = Math.hypot(dx, dy);
+    if (len > 0.01) {
+      const from = now - lastSplat > 50 ? mouse : prev, w = innerWidth, h = innerHeight, mult = cmap(len, 0, 15, 0, 10);
+      set(splatM, { aspect: w / h, radius: cmap(len, 0, 5, 0, 60) * (isMobile ? 0.48 : 0.6) / 200 });
+      splatM.uniforms.pA.value.set(from.x / w, 1 - from.y / h);
+      splatM.uniforms.pB.value.set(mouse.x / w, 1 - mouse.y / h);
+      splatM.uniforms.color.value.set(dx * mult, -dy * mult, 1);
+      pass(set(splatM, { uTarget: velocity.read.texture }), velocity.write); velocity.swap();
+      splatM.uniforms.color.value.set(1, 1, 1);
+      pass(set(splatM, { uTarget: dye.read.texture }), dye.write); dye.swap();
+      lastSplat = now;
+    }
+    prev.copy(mouse);
+  }
+
+  // ---- particle targets: pixels of "PM2.5" drawn on a 2D canvas ----
+  function textPoints(n) {
+    const W = 1024, H = 360, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const g = c.getContext("2d");
+    g.font = 'bold 250px "SF Mono","Menlo","Consolas","Liberation Mono",monospace';
+    g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#fff";
+    g.fillText("PM2.5", W / 2, H / 2);
+    const data = g.getImageData(0, 0, W, H).data, px = [];
+    let x0 = W, x1 = 0, y0 = H, y1 = 0;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (data[(y * W + x) * 4 + 3] < 128) continue;
+      px.push(x, y);
+      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+    }
+    const k = TEXT_W / (x1 - x0 + 1), cx = (x0 + x1 + 1) / 2, cy = (y0 + y1 + 1) / 2;
+    const out = new Float32Array(n * 4);
+    for (let j = 0; j < n; j++) {
+      const p = 2 * Math.floor(Math.random() * px.length / 2);
+      out[j * 4] = (px[p] + Math.random() - cx) * k;
+      out[j * 4 + 1] = -(px[p + 1] + Math.random() - cy) * k;
+      out[j * 4 + 2] = (Math.random() + Math.random() - 1) * 0.12;
+    }
+    return { data: out, height: (y1 - y0 + 1) * k };
+  }
+
+  const N = SIZE * SIZE;
+  const text = textPoints(N);
+  const start = new Float32Array(N * 4), uvs = new Float32Array(N * 3), rnd = new Float32Array(N * 4);
+  for (let i = 0; i < N; i++) {
+    start[i * 4] = (Math.random() * 2 - 1) * 3;
+    start[i * 4 + 1] = (Math.random() * 2 - 1) * 1.5;
+    start[i * 4 + 2] = (Math.random() * 2 - 1) * 2;
+    for (let k = 0; k < 4; k++) rnd[i * 4 + k] = Math.random();
+    uvs[i * 3] = (i % SIZE + 0.5) / SIZE;
+    uvs[i * 3 + 1] = (Math.floor(i / SIZE) + 0.5) / SIZE;
+  }
+  const dataTex = d => { const t = new THREE.DataTexture(d, SIZE, SIZE, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; return t; };
+  const startTex = dataTex(start), targetTex = dataTex(text.data);
+  const positions = pingPong(SIZE, POS_TYPE, NEAR);
+
+  const simM = shader(`uniform sampler2D tPos, tTarget, tVel, tDens;
+uniform float time, HZ, uMouse;
+uniform mat4 uVP, uModel;
+uniform mat3 uFlowToObj;
+
+vec3 curlNoise(vec3 p){
+  vec3 gx = vec3(0.0), gy = vec3(0.0), gz = vec3(0.0), a;
+  a = vec3(1.7, 2.3, 1.1);   gx += a * cos(dot(a, p) + 0.3);
+  a = vec3(-2.9, 1.3, 3.1);  gx += a * cos(dot(a, p) + 1.7) * 0.5;
+  a = vec3(2.1, -1.9, 1.5);  gy += a * cos(dot(a, p) + 2.1);
+  a = vec3(1.1, 3.3, -2.7);  gy += a * cos(dot(a, p) + 0.9) * 0.5;
+  a = vec3(-1.3, 1.7, 2.5);  gz += a * cos(dot(a, p) + 4.2);
+  a = vec3(3.1, -2.3, 1.9);  gz += a * cos(dot(a, p) + 2.8) * 0.5;
+  return normalize(vec3(gz.y - gy.z, gx.z - gz.x, gy.x - gx.y) + 1e-9);
+}
+
+void main(){
+  vec3 pos = texture2D(tPos, vUv).xyz;
+  pos += curlNoise(pos * 1.5 + time * 0.1) * 0.002 * HZ;
+  pos += (texture2D(tTarget, vUv).xyz - pos) * 0.025 * HZ;
+  vec4 clip = uVP * uModel * vec4(pos, 1.0);
+  vec2 suv = clip.xy / clip.w * 0.5 + 0.5;
+  pos += uFlowToObj * vec3(texture2D(tVel, suv).xy, 0.0) * 0.0001 * HZ * uMouse * min(texture2D(tDens, suv).r, 1.0);
+  gl_FragColor = vec4(pos, 1.0);
+}`, {
+    tPos: { value: startTex }, tTarget: { value: targetTex }, tVel: { value: null }, tDens: { value: null },
+    time: { value: 0 }, HZ: { value: 1 }, uMouse: { value: MOUSE_STRENGTH },
+    uVP: { value: new THREE.Matrix4() }, uModel: { value: new THREE.Matrix4() }, uFlowToObj: { value: new THREE.Matrix3() }
+  });
+
+  const mc = document.createElement("canvas");
+  mc.width = mc.height = 64;
+  const ctx = mc.getContext("2d");
+  const grad = ctx.createRadialGradient(24, 20, 2, 32, 32, 34);
+  grad.addColorStop(0, "#f4f4f4"); grad.addColorStop(0.45, "#a0a0a0"); grad.addColorStop(1, "#262626");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 64);
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.BufferAttribute(uvs, 3));
+  geo.setAttribute("random", new THREE.BufferAttribute(rnd, 4));
+  const pointsM = new THREE.ShaderMaterial({
+    vertexShader: `attribute vec4 random;
+uniform sampler2D tPos; uniform float uDPR;
+varying vec4 vR; varying float vScale;
+void main(){
+  vec3 pos = texture2D(tPos, position.xy).xyz * mix(1.0, 1.5, pow(random.y, 150.0));
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  float dist = -mv.z;
+  vScale = smoothstep(3.0, 15.0, dist) * mix(0.5, 1.0, random.z);
+  gl_PointSize = 0.04 * uDPR * 2.0 * vScale * (1000.0 / dist);
+  gl_Position = projectionMatrix * mv;
+  vR = random;
+}`,
+    fragmentShader: `uniform sampler2D tMatcap; uniform float time;
+varying vec4 vR; varying float vScale;
+vec3 softLight(vec3 a, vec3 b){ return mix(2.0*a*b + a*a*(1.0 - 2.0*b), sqrt(a)*(2.0*b - 1.0) + 2.0*a*(1.0 - b), step(0.5, b)); }
+vec3 overlay(vec3 a, vec3 b){ return mix(2.0*a*b, 1.0 - 2.0*(1.0 - a)*(1.0 - b), step(0.5, a)); }
+void main(){
+  vec2 c = gl_PointCoord - 0.5;
+  if (dot(c, c) > 0.25 || vScale < 0.1) discard;
+  vec3 col = mix(vec3(mix(0.0, 0.2, vR.x)), vec3(0.6, 0.45, 1.0), pow(vR.z, 100.0));
+  col *= 0.5 + (0.4 + sin(time * 4.0 + vR.y * 20.0)) * pow(vR.z, 10.0) * 2.5;
+  float a = sin(time + vR.z * 20.0) * 0.5 + 1.0;
+  vec3 m = texture2D(tMatcap, mat2(cos(a), -sin(a), sin(a), cos(a)) * c + 0.5).rgb;
+  col = mix(col, softLight(col, m), 0.8);
+  col = mix(col, overlay(col, m), 0.2);
+  gl_FragColor = vec4(col, 1.0);
+}`,
+    uniforms: { tPos: { value: startTex }, tMatcap: { value: new THREE.CanvasTexture(mc) }, time: { value: 0 }, uDPR: { value: DPR } },
+    transparent: true, blending: THREE.AdditiveBlending, depthTest: true, depthWrite: false
+  });
+  const points = new THREE.Points(geo, pointsM);
+  points.frustumCulled = false;
+
+  const scene = new THREE.Scene();
+  const group = new THREE.Group();
+  group.rotation.set(-0.08, -0.18, 0.02);
+  group.add(points);
+  scene.add(group);
+
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 1000);
+  const base = new THREE.Vector3(0, 0, 7), gaze = new THREE.Vector3();
+  camera.position.copy(base);
+  const worldToObj = new THREE.Matrix3(), camRot = new THREE.Matrix3();
+
+  // Size the text to the screen and centre it in the empty band (#hero) under the header.
+  function fit() {
+    renderer.setSize(innerWidth, innerHeight);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    const visH = 2 * base.z * Math.tan(15 * Math.PI / 180), visW = visH * camera.aspect;
+    const hero = document.getElementById("hero").getBoundingClientRect();
+    const heroMid = hero.top + scrollY + hero.height / 2;
+    group.scale.setScalar(Math.min(visW * 0.8 / TEXT_W, (hero.height / innerHeight) * visH * 0.75 / text.height, 1.6));
+    group.position.y = (0.5 - heroMid / innerHeight) * visH;
+    group.updateMatrixWorld(true);
+    simM.uniforms.uModel.value.copy(group.matrixWorld);
+    worldToObj.setFromMatrix4(group.matrixWorld).invert();
+  }
+  fit();
+  addEventListener("resize", fit);
+
+  let last = performance.now(), time = 0, first = true;
+  function frame(now) {
+    requestAnimationFrame(frame);
+    const dt = Math.min(Math.max(now - last, 0) / 1000, 1 / 20);
+    last = now;
+    time += dt;
+
+    input(now);
+    fluidStep();
+
+    gaze.set(base.x - (mouse.x / innerWidth * 2 - 1) * 0.6, base.y + (mouse.y / innerHeight * 2 - 1) * 0.8, base.z);
+    camera.position.lerp(gaze, 0.05);
+    camera.lookAt(0, 0, 0);
+    camera.updateMatrixWorld();
+    simM.uniforms.uVP.value.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+    simM.uniforms.uFlowToObj.value.multiplyMatrices(worldToObj, camRot.setFromMatrix4(camera.matrixWorld));
+
+    pass(set(simM, { tPos: first ? startTex : positions.read.texture, tVel: velocity.read.texture, tDens: dye.read.texture, time, HZ: dt * 60 }), positions.write);
+    positions.swap();
+    first = false;
+
+    set(pointsM, { tPos: positions.read.texture, time });
+    renderer.setRenderTarget(null);
+    renderer.render(scene, camera);
+  }
+  requestAnimationFrame(frame);
+}
 </script>
 </body>
 </html>
